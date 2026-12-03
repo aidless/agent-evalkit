@@ -116,10 +116,27 @@ python3 derive_gate.py --selftest && python3 derive_gate.py
 难题（跨量纲/缺键/错键自纠/两步链/边界值/格式遵循/抗干扰长 prompt），
 两个后端立刻分开，而且失败模式完全不同：
 
-| 后端（`--max-tokens 2048`，温度 0） | 通过率 ×5 | mean±sd | LLM 延迟 p50 / p95 / p99 | 平均轮次 | token/次 | 全量耗时 | prefix-cache 命中率 |
+| 后端（`--max-tokens 2048`，温度 0） | 逐次通过率 | mean±sd | LLM 延迟 p50 / p95 / p99 | 平均轮次 | token/次 | 全量耗时 | prefix-cache 命中率 |
 |---|---|---|---|---|---|---|---|
-| `opencode-go/deepseek-v4.1-flash`（网关） | 0.9444 / 1.0000 / 0.9444 / 0.9444 / 1.0000 | **0.9666 ± 0.0272** | 1583 / 2986 / 5473 ms | 2.60 | 70344 | ~170 s | —（无 /metrics） |
+| `opencode-go/deepseek-v4.1-flash`（网关） | 0.9444 / 1.0000 / 0.9444 / 0.9444 | **0.9583 ± 0.0241** | 1583 / 2986 / 5473 ms | 2.60 | 70344 | ~170 s | —（无 /metrics） |
 | `Qwen3-4B-AWQ`（本机 3060，vLLM 0.33 + hermes parser） | 0.9722 ×4 | **0.9722 ± 0.0000** | 6663 / 17756 / 32597 ms | 2.08 | 72068 | ~590 s | **0.9178**（run-local6 实测） |
+
+> **口径（复现前必读）**：本表两边都只取 `max_tokens=2048` 的运行，各 4 次。
+> `results/` 下还有 3 次不是这个配置：`run-gw1`（未记录 max_tokens）、`run-gw2`（1024）、
+> `run-local1`（1024）——它们不进本表，否则拿不同 max_tokens 的读数做对比。
+> 复现命令（显式列文件，不要用通配符，通配符会把上面三次也收进来）：
+>
+> ```bash
+> python3 aggregate_runs.py results/run-gw3.json results/run-gw4.json \
+>     results/run-gw5.json results/run-gw6.json      # → 0.9583 ± 0.0241
+> python3 aggregate_runs.py results/run-local2.json results/run-local3.json \
+>     results/run-local4.json results/run-local6.json # → 0.9722 ± 0.0000
+> ```
+>
+> 早期版本这里写的是「网关 0.9666±0.0272（×5）」，那个 ×5 收了 max_tokens 不一致的
+> `run-gw1`/`run-gw2`，却把本地的 `run-local1`（同样是 1024）排除在外——两边排除规则
+> 不一致。已改成同配置对比。36 题上两边分差在噪声内（0.9583 vs 0.9722，sd 0.0241/0），
+> **真正的分离度来自下面那张审计集表**。
 
 - **区分度结论**：v1 的 24/24=1.0 是评测集天花板太低；v2 让两个后端都 <1.0，
   且失败模式完全不同。网关是**非确定性抖动**：4 次全量红灯的题各不相同
@@ -262,11 +279,15 @@ agent-evalkit is a zero-dependency (Python stdlib only) tool-calling agent harne
 with a deterministic grader, a fail-closed eval gate, and per-event JSONL traces.
 36 tasks (24 basic + 12 adversarial/multi-step) run against two backends
 (a hosted deepseek-v4.1-flash and a local Qwen3-4B-AWQ served by vLLM with the
-Hermes tool-call parser). Five gateway runs score 0.9666 ± 0.0272 with
-run-to-run flakiness; four local runs score 0.9722 ± 0.0000, failing the
-same task with the same failure chain every time. A full local eval costs
-¥0.0051 of GPU electricity. Every number above is
-recomputable offline from committed JSON results and traces.
+Hermes tool-call parser). Restricted to the same `max_tokens=2048`
+configuration, four gateway runs score 0.9583 ± 0.0241 with run-to-run
+flakiness and four local runs score 0.9722 ± 0.0000, failing the same task
+with the same failure chain every time -- on this 36-task set the two
+backends are statistically indistinguishable, and the real separation shows
+up on a 20-task audit set (local 7/20 vs gateway 20/20). A full local eval
+costs ¥0.0051 of GPU electricity. Every number above is recomputable offline
+from committed JSON results and traces; the exact file lists are given in
+the table note above so a glob will not silently include other configs.
 ## 设计取舍（为什么这套东西算 L2 而不是又一个 demo）
 
 1. **评分是确定性的，不请 LLM 当裁判**：36 题都有可机读的 `expected_answer`，
