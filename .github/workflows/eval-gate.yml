@@ -21,5 +21,7 @@ jobs:
           python3 derive_gate.py
       - name: 回放评分 + 回归门禁（阈值来自 gate-policy.json，不是写死的 0.80）
         run: python3 run_eval.py --replay results/run-gw5.json
+      - name: README 引用的通过率必须可复算（显式文件列表，不许通配符）
+        run: make cited
       - name: trace 摘要
         run: python3 trace_summary.py traces/
