@@ -338,3 +338,7 @@ trace_timeline.py 单文件 HTML 时间线（每任务一泳道，蓝条宽=LLM 
 aggregate_runs.py 多次运行的通过率 mean/sd + 延迟分位汇总
 tests/            52 个单测（工具/评分器/trace 指标/归因矩阵/回放契约）
 ```
+
+## 更多
+
+这只是其中一件。其余项目（含每个数字的落盘来源与复现命令）在 [AI Agent 求职作品集](https://wanxiangapp.xyz/portfolio/) 里。
