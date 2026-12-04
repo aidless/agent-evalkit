@@ -28,6 +28,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from evalkit.jsonl import load_jsonl  # noqa: E402 — 依赖上面的 sys.path
+
 
 def _ts(epoch: float | None) -> str:
     if not isinstance(epoch, (int, float)):
@@ -135,12 +137,8 @@ def adapt_events(events: list[dict], *, task_id: str, trace_id: str | None = Non
 
 
 def load(path: Path) -> list[dict]:
-    rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line:
-            rows.append(json.loads(line))
-    return rows
+    """读 harness trace JSONL（同样收敛到 evalkit.jsonl.load_jsonl）。"""
+    return load_jsonl(path)
 
 
 def _selftest() -> int:

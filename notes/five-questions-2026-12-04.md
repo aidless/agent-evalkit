@@ -22,7 +22,7 @@
 **裁决：不采纳（删一半必丢功能）；但找到一处可合并的真重复。**
 
 - 结构：`3,359` 行里 `tests/test_evalkit.py` 766 行是断言本体（删=删验证），`evalkit/*.py` 9 个模块是库，其余是 CLI/工具。删到一半只能删测试，题面第 2 条明令作废。
-- 真重复（可删、不丢功能）：**JSONL 读取样板出现在 5 处** —— `evalkit/trace.py:46`、`evalkit/replay.py:36`、`trace_timeline.py:33`、`run_agent.py:25`、`mine_failures.py:41`（`grep -rn "for line in" --include=*.py . | grep -v tests/`）。统一到 `evalkit.trace` 的一个 `iter_events(path)` 可省 ~30 行，属「合并」不属「删功能」。→ 待办（低优先，纯整理）。
+- 真重复（可删、不丢功能）：**JSONL 读取样板出现在 5 处** —— `evalkit/trace.py:46`、`evalkit/replay.py:36`、`trace_timeline.py:33`、`run_agent.py:25`、`mine_failures.py:41`（`grep -rn "for line in" --include=*.py . | grep -v tests/`）。统一到 `evalkit.trace` 的一个 `iter_events(path)` 可省 ~30 行，属「合并」不属「删功能」。**已于同日落地**（`af26cbd`）：收敛为 `evalkit/jsonl.py::load_jsonl`，并顺带修掉 `trace_timeline` 用默认编码读文件的隐性分叉；`grep -rn "for line in" --include=*.py . | grep -v tests/` 已从 5 处降为 1 处（就是实现本身）；顺带把第 6 处（`adapt_harness_trace.py::load`）也收编，适配器实测仍 11 事件/4 llm_call。
 - `probe`/`ast` 无死函数可删的证据不支持「删一半」这个量级。
 
 ## 第 3 条：边界条件与逻辑漏洞
@@ -50,7 +50,7 @@
 ## 第 5 条：顶级工程师打磨
 
 1. **ruff 仍有 32 条**：全在 `BLE001/S110/TRY004` 一类「要不要吞异常/要不要 dedup」的判断上，不能自动修。→ 待办：逐条裁决（保留并加 `# noqa: 理由`，或改）。
-2. **JSONL 读取 5 份复制**（第 2 条）：合并到 `evalkit.trace`。判据：`grep -rn "for line in"` 5 处命中。→ 待办。
+2. **JSONL 读取 5 份复制**（第 2 条）：已合并到 `evalkit/jsonl.py::load_jsonl`（`af26cbd`），3 条新测试钉住口径（空行/中文、坏行抛错、replay 按 task 分组）。已闭合。
 3. **适配器无 schema**（第 4 条）：加未知事件阈值。→ 待办。
 4. **测试 66 条 1.0s 全绿、干净 clone 复现**：这条已闭合，不需要动。
 5. **CI 已存在且比想象中硬**：`.github/workflows/eval-gate.yml` 六步（单测 / `run_eval.py --selftest` RED→GREEN / 阈值推导自检 / 回放回归门禁 / `make cited` 复算 README 数字 / trace 摘要），push 与 PR 都触发。**我原先在报告里说它「没有 CI」是错的**，以本文件为准。可改的一点：该 workflow 用浮动 tag（`actions/checkout@v7`、`actions/setup-python@v7`），同工作区其他仓都是 SHA 固定——供应链口径不一致，非阻塞。
@@ -58,7 +58,7 @@
 ## 待办 / 未做
 
 - [x] CI 已有（`eval-gate.yml`），无需新增；可选把 action 固定成 SHA（与其他仓一致）。
-- [ ] 合并 5 处 JSONL 读取到 `evalkit.trace.iter_events()`。
+- [x] 合并 5 处 JSONL 读取（`af26cbd`，实现落在 `evalkit/jsonl.py`）。
 - [ ] 适配器加未知事件阈值（schema 或计数断言）。
 - [ ] 逐条裁决 32 条 ruff 余项。
 - 未测量：万级事件 trace 的内存/耗时（第 3 条已标注）。
