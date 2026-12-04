@@ -155,7 +155,7 @@ def main() -> int:
     print(f"{'task':<10} {'verdict':<7} turns tools")
     for g in report["grades"]:
         verdict = "PASS" if g["passed"] else f"FAIL({g['failure_type']})"
-        print(f"{g['task_id']:<10} {verdict:<7} {str(g['turns']):<5} {','.join(g['tools_called']) or '-'}")
+        print(f"{g['task_id']:<10} {verdict:<7} {g['turns']!s:<5} {','.join(g['tools_called']) or '-'}")
         for r in g["reasons"]:
             print(f"           └─ {r}")
     print(f"\npass_rate = {report['passed']}/{report['total']} = {report['pass_rate']:.4f}")

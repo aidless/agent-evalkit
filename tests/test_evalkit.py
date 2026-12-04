@@ -12,10 +12,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from adapt_harness_trace import adapt_events
 from evalkit.agent import strip_thinking
 from evalkit.grade import answer_matches, evaluate_gate, grade_task
 from evalkit.tools import ToolError, calc, convert, dispatch, dispatch_via, lookup
-from adapt_harness_trace import adapt_events
 from trace_summary import aggregate
 
 
@@ -65,7 +65,8 @@ class TestAgentTruncatedTurn(unittest.TestCase):
         return res
 
     def test_truncated_empty_turn_is_failure(self):
-        import unittest.mock as mock
+        from unittest import mock
+
         import evalkit.agent as agent_mod
         from evalkit.trace import TraceWriter
         stub = self._stub({"role": "assistant", "content": "", "tool_calls": None})
@@ -81,7 +82,8 @@ class TestAgentTruncatedTurn(unittest.TestCase):
 
     def test_truncated_with_content_still_final(self):
         # 有实际内容的 length 截断（答案已写完但被打断）仍按旧逻辑收尾评分
-        import unittest.mock as mock
+        from unittest import mock
+
         import evalkit.agent as agent_mod
         from evalkit.trace import TraceWriter
         stub = self._stub({"role": "assistant", "content": "42", "tool_calls": None})
@@ -291,8 +293,7 @@ class TestTraceAggregate(unittest.TestCase):
 
     def _write(self, path, events):
         with open(path, "w", encoding="utf-8") as f:
-            for ev in events:
-                f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+            f.writelines(json.dumps(ev, ensure_ascii=False) + "\n" for ev in events)
 
     def test_duplicate_call_counted_once(self):
         with tempfile.TemporaryDirectory() as d:
@@ -342,8 +343,9 @@ class TestAuditTools(unittest.TestCase):
     """audit 工具集：规则查询、未知规则报错、严重级词表。事实全部从 tmaudit 源码导出。"""
 
     def test_rule_lookup_has_severity_and_tier(self):
-        from evalkit.audit_tools import audit_rule
         import json
+
+        from evalkit.audit_tools import audit_rule
         r = json.loads(audit_rule("C4"))
         self.assertEqual(r["id"], "C4")
         self.assertEqual(r["evidence_tier"], "CONFIRMED")
@@ -357,8 +359,9 @@ class TestAuditTools(unittest.TestCase):
         self.assertIn("C10", str(cm.exception))
 
     def test_severities_lists_both_vocabularies(self):
-        from evalkit.audit_tools import audit_severities
         import json
+
+        from evalkit.audit_tools import audit_severities
         s = json.loads(audit_severities())
         self.assertEqual(s["valid_severities"], ["HIGH", "MEDIUM", "LOW"])
         self.assertEqual(s["evidence_tiers"], ["CONFIRMED", "PARTIAL", "UNSUBSTANTIATED"])
@@ -425,7 +428,8 @@ class TestContentFullReplay(unittest.TestCase):
             total_tokens=60, cost=0.0, finish_reason="stop")
 
     def test_trace_stores_full_and_display_content(self):
-        import unittest.mock as mock
+        from unittest import mock
+
         import evalkit.agent as agent_mod
         from evalkit.trace import TraceWriter, read_events
         with mock.patch.object(agent_mod, "chat_completions", return_value=self._fake_llm()):
@@ -442,10 +446,11 @@ class TestContentFullReplay(unittest.TestCase):
         self.assertEqual(evs[0]["content"], self.LONG_ANSWER[:300])      # 展示字段仍截断
 
     def test_replay_long_answer_matches_original(self):
-        import unittest.mock as mock
+        from unittest import mock
+
         import evalkit.agent as agent_mod
-        from evalkit.trace import TraceWriter
         from evalkit.replay import ReplayLLM
+        from evalkit.trace import TraceWriter
         task = {"id": "t1", "prompt": "x", "expected_answer": self.LONG_ANSWER,
                 "required_tools": []}
         with tempfile.TemporaryDirectory() as td:
@@ -511,8 +516,8 @@ class TestAgentLlmFnContract(unittest.TestCase):
 
     def test_plain_llm_fn_without_set_task_works(self):
         import evalkit.agent as agent_mod
-        from evalkit.trace import TraceWriter
         from evalkit.llm import LLMResult
+        from evalkit.trace import TraceWriter
         stub = LLMResult(message={"role": "assistant", "content": "42", "tool_calls": None},
                          latency_ms=1.0, attempts=1, prompt_tokens=10, completion_tokens=2,
                          total_tokens=12, cost=0.0, finish_reason="stop")

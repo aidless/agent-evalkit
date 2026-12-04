@@ -66,7 +66,7 @@ def main() -> int:
     if args.limit:
         tasks = tasks[: args.limit]
 
-    from evalkit.metrics import snapshot, diff_rate
+    from evalkit.metrics import diff_rate, snapshot
     m_before = snapshot(args.metrics_url) if args.metrics_url else None
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

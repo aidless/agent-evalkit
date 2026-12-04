@@ -18,8 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from evalkit.grade import grade_all  # noqa: E402
-from run_agent import load_tasks  # noqa: E402
+from evalkit.grade import grade_all
+from run_agent import load_tasks
 
 # 每个条目 = README 里写的那句话 + 复现它所需的确切文件 + 期望的统计量。
 # 只允许显式文件列表：通配符会静默收进配置不同的运行。
