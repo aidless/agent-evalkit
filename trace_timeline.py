@@ -20,6 +20,8 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
+from evalkit.jsonl import load_jsonl
+
 
 def _ts_ms(ts: str) -> float:
     dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
@@ -29,15 +31,10 @@ def _ts_ms(ts: str) -> float:
 def collect(files: list[Path], limit: int) -> dict[str, list[dict]]:
     per_task: dict[str, list[dict]] = defaultdict(list)
     for f in files:
-        with f.open() as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                ev = json.loads(line)
-                task = ev.get("task_id")
-                if task is not None:
-                    per_task[str(task)].append(ev)
+        for ev in load_jsonl(f):
+            task = ev.get("task_id")
+            if task is not None:
+                per_task[str(task)].append(ev)
     tasks = sorted(per_task, key=lambda t: min(_ts_ms(e["ts"]) for e in per_task[t] if e.get("ts")))
     return {t: per_task[t] for t in tasks[:limit]}
 

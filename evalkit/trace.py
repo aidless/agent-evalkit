@@ -6,6 +6,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .jsonl import load_jsonl
+
 
 def _utc() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
@@ -41,10 +43,5 @@ class TraceWriter:
 
 
 def read_events(path: Path) -> list[dict]:
-    events = []
-    with Path(path).open("r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                events.append(json.loads(line))
-    return events
+    """读 trace JSONL。实现已收敛到 evalkit.jsonl.load_jsonl（2026-12-04）。"""
+    return load_jsonl(path)

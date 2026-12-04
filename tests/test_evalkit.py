@@ -185,6 +185,40 @@ class TestGrade(unittest.TestCase):
         self.assertTrue(answer_matches("vLLM", "vllm"))
 
 
+class TestJsonlLoader(unittest.TestCase):
+    """五处各自实现的 JSONL 读取收敛到 evalkit.jsonl 后，口径要钉住。"""
+
+    def test_blank_lines_skipped_and_utf8_kept(self):
+        from evalkit.jsonl import load_jsonl
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "t.jsonl"
+            p.write_text('{"a": 1}\n\n{"a": "中"}\n', encoding="utf-8")
+            self.assertEqual(load_jsonl(p), [{"a": 1}, {"a": "中"}])
+
+    def test_bad_line_raises_instead_of_silently_dropping(self):
+        from evalkit.jsonl import load_jsonl
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "t.jsonl"
+            p.write_text('{"a": 1}\n{oops}\n', encoding="utf-8")
+            with self.assertRaises(json.JSONDecodeError):
+                load_jsonl(p)
+
+    def test_replay_groups_llm_calls_by_task(self):
+        from evalkit.replay import ReplayLLM
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "t.jsonl"
+            rows = [
+                {"event": "llm_call", "task_id": "t1", "message": "a"},
+                {"event": "tool_call", "task_id": "t1"},
+                {"event": "llm_call", "task_id": "t1", "message": "b"},
+                {"event": "llm_call", "task_id": "t2", "message": "c"},
+            ]
+            p.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            replay = ReplayLLM(p)
+            self.assertEqual([c["message"] for c in replay._calls["t1"]], ["a", "b"])
+            self.assertEqual(len(replay._calls["t2"]), 1)
+
+
 class TestHarnessAdapter(unittest.TestCase):
     """跨仓接缝：agent-harness 的 trace 必须能被 ReplayLLM 原样吃下。
 

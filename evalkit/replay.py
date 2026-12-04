@@ -6,9 +6,9 @@
 """
 from __future__ import annotations
 
-import json
 import pathlib
 
+from .jsonl import load_jsonl
 from .llm import LLMError, LLMResult
 
 
@@ -32,14 +32,9 @@ class ReplayLLM:
     def __init__(self, trace_path: str | pathlib.Path):
         self._calls: dict[str, list[dict]] = {}
         self._idx: dict[str, int] = {}
-        with pathlib.Path(trace_path).open("r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                ev = json.loads(line)
-                if ev.get("event") == "llm_call":
-                    self._calls.setdefault(ev["task_id"], []).append(ev)
+        for ev in load_jsonl(trace_path):
+            if ev.get("event") == "llm_call":
+                self._calls.setdefault(ev["task_id"], []).append(ev)
 
     def set_task(self, task_id: str) -> None:
         """切换当前重放任务（Agent.run 开始时调用），重置游标。"""

@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from evalkit.audit_tools import RULES
 from evalkit.grade import grade_all
+from evalkit.jsonl import load_jsonl
 from evalkit.tools import ToolError, calc
 
 ROOT = Path(__file__).resolve().parent
@@ -37,11 +38,7 @@ DEFAULT_TASKS = {"36": ROOT / "evals" / "tasks.jsonl", "20": ROOT / "evals" / "t
 
 
 def _load_jsonl(path: Path) -> list[dict]:
-    out = []
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            out.append(json.loads(line))
-    return out
+    return load_jsonl(path)
 
 
 def _seeded(*parts: str) -> random.Random:
@@ -56,10 +53,7 @@ def _load_trace(path: str | None) -> dict[str, list[dict]]:
     p = Path(path)
     if not p.exists():
         return by_task
-    for i, line in enumerate(p.read_text(encoding="utf-8").splitlines()):
-        if not line.strip():
-            continue
-        ev = json.loads(line)
+    for i, ev in enumerate(load_jsonl(p)):
         ev.setdefault("seq", i)
         by_task.setdefault(ev.get("task_id"), []).append(ev)
     return by_task

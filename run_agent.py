@@ -14,19 +14,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from evalkit.agent import Agent
 from evalkit.trace import TraceWriter
+from evalkit.jsonl import load_jsonl
 
 ROOT = Path(__file__).resolve().parent
 TASKS_PATH = ROOT / "evals" / "tasks.jsonl"
 
 
 def load_tasks(path=None) -> list[dict]:
-    tasks = []
-    with Path(path or TASKS_PATH).open("r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                tasks.append(json.loads(line))
-    return tasks
+    return load_jsonl(Path(path or TASKS_PATH))
 
 
 def main() -> int:
