@@ -241,6 +241,35 @@ class TestHarnessAdapter(unittest.TestCase):
         self.assertTrue(call["tokens_unknown"])
 
 
+    def test_real_harness_trace_fixture(self):
+        """真实 harness 落盘轨迹（scripted_demo 的 8 行原文件）转出后可重放。
+
+        与上面手写事件不同：这份是 examples/scripted_demo.py 跑出来的原样文件，
+        钉住「harness 线上格式变了 → 适配器必须红」，而不是只对着我写的样本自证。
+        """
+        from evalkit.replay import ReplayLLM
+
+        path = Path(__file__).parent / "fixtures" / "harness_scripted_trace.jsonl"
+        events = [json.loads(line) for line in
+                  path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        rows = adapt_events(events, task_id="bugfix-scripted-1", trace_id="fixture")
+        self.assertEqual(len([r for r in rows if r["event"] == "llm_call"]), 4)
+
+        with tempfile.TemporaryDirectory() as d:
+            adapted = Path(d) / "adapted.jsonl"
+            adapted.write_text("\n".join(json.dumps(r, ensure_ascii=False)
+                                         for r in rows) + "\n", encoding="utf-8")
+            llm = ReplayLLM(adapted)
+        llm.set_task("bugfix-scripted-1")
+        kw = dict(messages=[{"role": "user", "content": "q"}], tools=[],
+                  model="scripted", base_url="", api_key="")
+        names = [llm(**kw).message["tool_calls"][0]["function"]["name"]
+                 for _ in range(3)]
+        self.assertEqual(names, ["read_file", "edit_file", "bash"])
+        self.assertEqual(llm(**kw).message["content"],
+                         "Fixed add() and verified all three tests pass.")
+
+
 class TestGate(unittest.TestCase):
     def test_gate_block(self):
         ok, _ = evaluate_gate({"pass_rate": 0.5, "passed": 12, "total": 24}, 0.8)
