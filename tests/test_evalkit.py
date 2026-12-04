@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evalkit.agent import strip_thinking
 from evalkit.grade import answer_matches, evaluate_gate, grade_task
 from evalkit.tools import ToolError, calc, convert, dispatch, dispatch_via, lookup
+from adapt_harness_trace import adapt_events
 from trace_summary import aggregate
 
 
@@ -180,6 +181,64 @@ class TestGrade(unittest.TestCase):
         self.assertTrue(answer_matches("0.3", "0.3"))
         self.assertFalse(answer_matches("4717", "4718"))
         self.assertTrue(answer_matches("vLLM", "vllm"))
+
+
+class TestHarnessAdapter(unittest.TestCase):
+    """跨仓接缝：agent-harness 的 trace 必须能被 ReplayLLM 原样吃下。
+
+    这是"四层栈能对接"的最小可执行判据——不是看一眼 schema 说兼容，
+    而是转出来的文件真的跑一遍重放，工具序列与原文一致。
+    """
+
+    HARNESS = [
+        {"t": 1000.0, "event": "start", "task": "fix bug", "model": "scripted"},
+        {"t": 1001.0, "event": "llm_reply", "step": 1, "message": {
+            "role": "assistant", "content": None,
+            "tool_calls": [{"id": "call_1", "type": "function", "function": {
+                "name": "read_file", "arguments": '{"path": "calc.py"}'}}]}},
+        {"t": 1001.2, "event": "tool_call", "step": 1, "name": "read_file",
+         "args": {"path": "calc.py"}, "output": "def add(a, b): return a - b"},
+        {"t": 1002.0, "event": "llm_reply", "step": 2,
+         "message": {"role": "assistant", "content": "Fixed it."}},
+        {"t": 1002.0, "event": "final", "step": 2, "answer": "Fixed it."},
+    ]
+
+    def test_events_map_and_replay_identically(self):
+        rows = adapt_events(self.HARNESS, task_id="t1", trace_id="x")
+        self.assertEqual([r["event"] for r in rows],
+                         ["start", "llm_call", "tool_call", "tool_result",
+                          "llm_call", "final"])
+        self.assertTrue(all(r["task_id"] == "t1" for r in rows))
+        first, second = [r for r in rows if r["event"] == "llm_call"]
+        self.assertEqual(first["tool_calls"], ["read_file"])
+        self.assertEqual(first["tool_calls_full"][0]["arguments"], '{"path": "calc.py"}')
+        self.assertEqual(second["content_full"], "Fixed it.")
+        self.assertIn("latency_unknown", first)
+        self.assertIn("tokens_unknown", first)
+
+        from evalkit.replay import ReplayLLM
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "adapted.jsonl"
+            path.write_text("\n".join(json.dumps(r, ensure_ascii=False)
+                                       for r in rows) + "\n", encoding="utf-8")
+            llm = ReplayLLM(path)
+            llm.set_task("t1")
+            kw = dict(messages=[{"role": "user", "content": "q"}], tools=[],
+                      model="scripted", base_url="", api_key="")
+            r1 = llm(**kw)
+            self.assertEqual(r1.message["tool_calls"][0]["function"]["name"], "read_file")
+            r2 = llm(**kw)
+            self.assertEqual(r2.message["content"], "Fixed it.")
+            self.assertIsNone(r2.message["tool_calls"])
+
+    def test_unrecorded_latency_not_invented(self):
+        """harness 不记单次延迟/token；转出来必须标 unknown，不许写 0 冒充实测。"""
+        rows = adapt_events(self.HARNESS, task_id="t1", trace_id="x")
+        call = [r for r in rows if r["event"] == "llm_call"][0]
+        self.assertEqual(call["latency_ms"], 0.0)
+        self.assertTrue(call["latency_unknown"])
+        self.assertEqual(call["total_tokens"], 0)
+        self.assertTrue(call["tokens_unknown"])
 
 
 class TestGate(unittest.TestCase):
