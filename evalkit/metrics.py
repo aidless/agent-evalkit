@@ -13,7 +13,7 @@ def fetch_metrics(url: str, timeout: float = 5.0) -> str | None:
     try:
         with urllib.request.urlopen(url, timeout=timeout) as resp:
             return resp.read().decode("utf-8", errors="replace")
-    except Exception:
+    except Exception:  # noqa: BLE001 - 拉不到 /metrics 是常态，降级为 None
         return None
 
 
@@ -29,7 +29,7 @@ def parse_metric(text: str, name: str) -> float | None:
         if not line or line.startswith("#"):
             continue
         # 整词匹配：指标名后必须紧跟 '{' 或空白
-        if line.startswith(name + "{") or line.startswith(name + " "):
+        if line.startswith((name + "{", name + " ")):
             try:
                 value = float(line.rsplit(" ", 1)[1])
             except (IndexError, ValueError):

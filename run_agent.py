@@ -13,8 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from evalkit.agent import Agent
-from evalkit.trace import TraceWriter
 from evalkit.jsonl import load_jsonl
+from evalkit.trace import TraceWriter
 
 ROOT = Path(__file__).resolve().parent
 TASKS_PATH = ROOT / "evals" / "tasks.jsonl"

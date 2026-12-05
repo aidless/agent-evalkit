@@ -27,18 +27,18 @@ def fmt_number(x: float) -> str:
     if isinstance(x, complex) or math.isnan(x) or math.isinf(x):
         raise ValueError("结果不是有限实数")
     if abs(x - round(x)) < 1e-12:
-        return str(int(round(x)))
+        return str(round(x))
     return str(round(x, 10))
 
 
 def _eval_node(node: ast.AST) -> float:
     if not isinstance(node, _ALLOWED_NODES):
-        raise ValueError(f"不允许的语法节点: {type(node).__name__}")
+        raise ValueError(f"不允许的语法节点: {type(node).__name__}")  # noqa: TRY004 - 统一按「表达式非法」处理
     if isinstance(node, ast.Expression):
         return _eval_node(node.body)
     if isinstance(node, ast.Constant):
         if not isinstance(node.value, (int, float)) or isinstance(node.value, bool):
-            raise ValueError("只允许数值常量")
+            raise ValueError("只允许数值常量")  # noqa: TRY004 - 同上，调用方只捕 ValueError
         return float(node.value)
     if isinstance(node, ast.BinOp):
         op = _BIN_OPS.get(type(node.op))

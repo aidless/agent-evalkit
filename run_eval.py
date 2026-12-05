@@ -71,7 +71,7 @@ def emit_watch(report: dict, threshold: float, ok: bool, why: str,
             with urllib.request.urlopen(req, timeout=5) as resp:
                 if not (200 <= resp.status < 300):
                     raise urllib.error.HTTPError(alert_url, resp.status, "非 2xx", {}, None)
-        except Exception as exc:  # 投递失败必须显性，不能静默丢告警
+        except Exception as exc:  # noqa: BLE001 - 评测主循环兜底，单题异常不中断整批  # 投递失败必须显性，不能静默丢告警
             print(f"ALERT_DELIVERY_FAILED {alert_url}: {exc}", file=sys.stderr)
             return 2
     return 0

@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from evalkit.jsonl import load_jsonl  # noqa: E402 — 依赖上面的 sys.path
+from evalkit.jsonl import load_jsonl
 
 
 def _ts(epoch: float | None) -> str:

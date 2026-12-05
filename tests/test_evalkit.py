@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -226,7 +227,7 @@ class TestHarnessAdapter(unittest.TestCase):
     而是转出来的文件真的跑一遍重放，工具序列与原文一致。
     """
 
-    HARNESS = [
+    HARNESS: ClassVar[list] = [
         {"t": 1000.0, "event": "start", "task": "fix bug", "model": "scripted"},
         {"t": 1001.0, "event": "llm_reply", "step": 1, "message": {
             "role": "assistant", "content": None,
@@ -259,8 +260,8 @@ class TestHarnessAdapter(unittest.TestCase):
                                        for r in rows) + "\n", encoding="utf-8")
             llm = ReplayLLM(path)
             llm.set_task("t1")
-            kw = dict(messages=[{"role": "user", "content": "q"}], tools=[],
-                      model="scripted", base_url="", api_key="")
+            kw = {"messages": [{"role": "user", "content": "q"}], "tools": [],
+                  "model": "scripted", "base_url": "", "api_key": ""}
             r1 = llm(**kw)
             self.assertEqual(r1.message["tool_calls"][0]["function"]["name"], "read_file")
             r2 = llm(**kw)
@@ -270,7 +271,7 @@ class TestHarnessAdapter(unittest.TestCase):
     def test_unrecorded_latency_not_invented(self):
         """harness 不记单次延迟/token；转出来必须标 unknown，不许写 0 冒充实测。"""
         rows = adapt_events(self.HARNESS, task_id="t1", trace_id="x")
-        call = [r for r in rows if r["event"] == "llm_call"][0]
+        call = next(r for r in rows if r["event"] == "llm_call")
         self.assertEqual(call["latency_ms"], 0.0)
         self.assertTrue(call["latency_unknown"])
         self.assertEqual(call["total_tokens"], 0)
@@ -297,8 +298,8 @@ class TestHarnessAdapter(unittest.TestCase):
                                          for r in rows) + "\n", encoding="utf-8")
             llm = ReplayLLM(adapted)
         llm.set_task("bugfix-scripted-1")
-        kw = dict(messages=[{"role": "user", "content": "q"}], tools=[],
-                  model="scripted", base_url="", api_key="")
+        kw = {"messages": [{"role": "user", "content": "q"}], "tools": [],
+              "model": "scripted", "base_url": "", "api_key": ""}
         names = [llm(**kw).message["tool_calls"][0]["function"]["name"]
                  for _ in range(3)]
         self.assertEqual(names, ["read_file", "edit_file", "bash"])
@@ -361,10 +362,10 @@ class TestSelftestAccounting(unittest.TestCase):
     def test_denominator_matches_real_checks(self):
         root = Path(__file__).resolve().parents[1]
         p = subprocess.run([sys.executable, str(root / "run_eval.py"), "--selftest"],
-                           capture_output=True, text=True, cwd=root)
+                           capture_output=True, text=True, cwd=root, check=False)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         lines = p.stdout.splitlines()
-        checks = sum(1 for l in lines if l.startswith("[PASS]") or l.startswith("[FAIL]"))
+        checks = sum(1 for l in lines if l.startswith(("[PASS]", "[FAIL]")))
         m = re.search(r"SELFTEST (PASS|FAIL): (\d+)/(\d+) 通过", p.stdout)
         self.assertIsNotNone(m, p.stdout)
         self.assertEqual(m.group(1), "PASS")
@@ -413,9 +414,9 @@ class TestAgentToolset(unittest.TestCase):
 
     def test_toolset_selection(self):
         from evalkit.agent import _toolset
-        schemas, dispatch_fn = _toolset("tools")
+        schemas, _ = _toolset("tools")
         self.assertEqual(schemas[0]["function"]["name"], "calc")
-        schemas, dispatch_fn = _toolset("audit")
+        schemas, _ = _toolset("audit")
         self.assertEqual(schemas[0]["function"]["name"], "audit_rule")
         self.assertIn("audit_severities", {s["function"]["name"] for s in schemas})
 
@@ -756,7 +757,7 @@ class TestMineFailures(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
-            run, tasks, trace = self._fixture(td)
+            run, tasks, _ = self._fixture(td)
             out = mine([run], tasks_file=tasks, per_mode=2)
         self.assertGreaterEqual(len(out["tasks"]), 2)
         for t in out["tasks"]:
@@ -780,7 +781,7 @@ class TestMineFailures(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
-            run, tasks, trace = self._fixture(td)
+            run, tasks, _ = self._fixture(td)
             out = mine([run], tasks_file=tasks, per_mode=2)
         audit = [t for t in out["tasks"] if t["category"] == "audit"]
         self.assertTrue(audit)
@@ -793,7 +794,7 @@ class TestMineFailures(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
-            run, tasks, _ = self._fixture(td)
+            _, tasks, _ = self._fixture(td)
             bad = td / "bad.json"
             bad.write_text(json.dumps({"run_id": "x", "results": []}), encoding="utf-8")
             with self.assertRaises(ValueError):

@@ -64,7 +64,7 @@ def derive_threshold(runs: list[dict], total_tasks: int, safety_tasks: int = 1) 
     baseline = []
     for run in runs:
         if not isinstance(run, dict):
-            raise ValueError("run 不是 JSON 对象")
+            raise TypeError("run 不是 JSON 对象")
         if "results" in run:
             passed, total = _passed_count(run)
         else:

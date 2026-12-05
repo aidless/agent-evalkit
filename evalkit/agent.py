@@ -180,8 +180,8 @@ class Agent:
                     try:
                         args = json.loads(fn.get("arguments") or "{}")
                         if not isinstance(args, dict):
-                            raise ValueError("参数必须是 JSON 对象")
-                    except (json.JSONDecodeError, ValueError) as exc:
+                            raise TypeError("参数必须是 JSON 对象")
+                    except (json.JSONDecodeError, ValueError, TypeError) as exc:
                         args_error = f"参数解析失败: {exc}"
                         trace.emit(task_id=task["id"], event="tool_call", turn=turn,
                                    tool=name, arguments=fn.get("arguments"), parse_error=args_error)
@@ -209,7 +209,7 @@ class Agent:
             result.error = str(exc)
             trace.emit(task_id=task["id"], event="error", turn=result.turns,
                        error_type="api_error", error=str(exc))
-        except Exception as exc:  # 编排层兜底：任何未预期异常都落 trace，不中断整体评测
+        except Exception as exc:  # noqa: BLE001 - 编排层兜底：任何未预期异常都落 trace，不中断整体评测
             result.error_type = "orchestration_error"
             result.error = f"{type(exc).__name__}: {exc}"
             trace.emit(task_id=task["id"], event="error", turn=result.turns,
