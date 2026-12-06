@@ -3,6 +3,10 @@ name: eval-gate
 # 离线回归门禁：对已落盘的 trace 回放评分，不调 LLM、不需要任何 secret。
 on: [push, pull_request]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   gate:
     runs-on: ubuntu-latest
