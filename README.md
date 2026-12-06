@@ -343,4 +343,4 @@ tests/            52 个单测（工具/评分器/trace 指标/归因矩阵/回�
 
 这只是其中一件。其余项目（含每个数字的落盘来源与复现命令）在 [AI Agent 求职作品集](https://wanxiangapp.xyz/portfolio/) 里。
 
-<!-- claim:tests=69 -->
+<!-- claim:tests=73 -->
