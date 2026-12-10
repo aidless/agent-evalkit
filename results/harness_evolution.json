@@ -1,0 +1,154 @@
+{
+  "preregistration": {
+    "dev_runs": [
+      "run-gw1.json",
+      "run-gw2.json",
+      "run-gw3.json",
+      "run-local1.json",
+      "run-local2.json"
+    ],
+    "heldout_runs": [
+      "run-gw4.json",
+      "run-gw5.json",
+      "run-gw6.json",
+      "run-local3.json",
+      "run-local4.json",
+      "run-local6.json"
+    ],
+    "dev_seeds": [
+      100,
+      101,
+      102
+    ],
+    "heldout_seeds": [
+      900,
+      901,
+      902
+    ],
+    "regress_threshold_s": 3,
+    "dev_passes": [
+      35,
+      36,
+      34,
+      35,
+      35
+    ],
+    "heldout_passes": [
+      36,
+      35,
+      34,
+      35,
+      35,
+      35
+    ]
+  },
+  "evolution": {
+    "best": {
+      "fitness": 1.0,
+      "genome": {
+        "rule": "min_safety",
+        "safety": 0
+      },
+      "gen": 0
+    },
+    "history": [
+      {
+        "gen": 0,
+        "best_fitness": 1.0,
+        "best_genome": {
+          "rule": "min_safety",
+          "safety": 0
+        }
+      },
+      {
+        "gen": 1,
+        "best_fitness": 1.0,
+        "best_genome": {
+          "rule": "min_safety",
+          "safety": 0
+        }
+      },
+      {
+        "gen": 2,
+        "best_fitness": 1.0,
+        "best_genome": {
+          "rule": "min_safety",
+          "safety": 0
+        }
+      },
+      {
+        "gen": 3,
+        "best_fitness": 1.0,
+        "best_genome": {
+          "rule": "min_safety",
+          "safety": 0
+        }
+      },
+      {
+        "gen": 4,
+        "best_fitness": 1.0,
+        "best_genome": {
+          "rule": "min_safety",
+          "safety": 0
+        }
+      }
+    ]
+  },
+  "dev": {
+    "default": {
+      "balanced_accuracy": 0.975,
+      "dose_response_block_rate": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.2,
+        "3": 0.8,
+        "4": 1.0,
+        "6": 1.0,
+        "8": 1.0
+      }
+    },
+    "evolved": {
+      "balanced_accuracy": 1.0,
+      "dose_response_block_rate": {
+        "0": 0.0,
+        "1": 0.2,
+        "2": 0.8,
+        "3": 1.0,
+        "4": 1.0,
+        "6": 1.0,
+        "8": 1.0
+      }
+    }
+  },
+  "heldout": {
+    "default": {
+      "balanced_accuracy": 0.9792,
+      "dose_response_block_rate": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.1667,
+        "3": 0.8333,
+        "4": 1.0,
+        "6": 1.0,
+        "8": 1.0
+      }
+    },
+    "evolved": {
+      "balanced_accuracy": 1.0,
+      "dose_response_block_rate": {
+        "0": 0.0,
+        "1": 0.1667,
+        "2": 0.8333,
+        "3": 1.0,
+        "4": 1.0,
+        "6": 1.0,
+        "8": 1.0
+      }
+    }
+  },
+  "paired_heldout": {
+    "evolved_only_correct_b": 3,
+    "default_only_correct_c": 0,
+    "n_labeled": 78
+  }
+}

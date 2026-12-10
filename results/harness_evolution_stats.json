@@ -1,0 +1,20 @@
+{
+  "evolved_genome": {
+    "rule": "min_safety",
+    "safety": 0
+  },
+  "default_genome": {
+    "rule": "min_safety",
+    "safety": 1
+  },
+  "n_labeled_heldout": 78,
+  "b_evolved_only": 3,
+  "c_default_only": 0,
+  "mcnemar_exact_p_two_sided": 0.25,
+  "balanced_acc_diff": 0.0208,
+  "bootstrap95_ci_diff": [
+    0.0,
+    0.0486
+  ],
+  "verdict": "H1 不显著：方向为正但证据不足，按预注册报负/弱结果"
+}
