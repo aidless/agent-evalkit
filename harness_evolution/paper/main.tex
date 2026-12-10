@@ -1,0 +1,254 @@
+\documentclass{article}
+\usepackage{iclr2027_conference,times}
+\input{math_commands.tex}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\title{Does Evolving the Gate Help? A Small Preregistered Test of Harness Evolution for Agent Evaluation Gates}
+
+% Double-blind submission: authors hidden (no \iclrfinalcopy).
+\author{Anonymous Authors}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Recent work evolves agent harnesses themselves---prompts, hints, and loop
+policies---instead of model weights. We ask a narrower, cheaper question
+for the \emph{evaluation} harness: given recorded runs of a tool-calling
+agent, can a small evolutionary search over gate-threshold rules beat the
+hand-derived production gate on held-out runs, under synthetic degradation
+with known ground-truth severity? We preregistered the split (development
+vs.\ held-out base runs, disjoint degradation seeds), labels ($\geq$3
+flipped tasks = material regression), and fitness (balanced accuracy)
+before running. Evolution (population 8, 5 generations, seed 42) selected
+$\mathrm{safety}=0$ in the existing min-based rule, shifting the threshold
+by exactly one task (33/36 $\to$ 34/36). On held-out labeled instances
+($n=78$) balanced accuracy rose from 0.9792 to 1.0000, but the paired
+difference rests on 3 discordant instances (McNemar exact $p=0.25$;
+bootstrap 95\% CI for the difference $[0.000, 0.049]$). Per our
+preregistered mechanism rule, a gain explainable by a single parameter is
+reported as \emph{parameter tuning found by search}, not as evidence that
+evolution per se helps. A dose--response analysis shows the evolved
+gate's detection curve is the default curve shifted left by exactly one
+flipped task. Sensitivity: the advantage vanishes if material regression
+is defined as $\geq$4 flips.
+\end{abstract}
+
+\section{Introduction}
+Harness evolution has become a visible 2026 theme: hint generators evolve
+agent scaffolds \citep{evohint}, recursive self-improvement of harnesses is
+studied directly \citep{harnessworld, searchbeyond}, and long-horizon
+trajectory evaluation increasingly replaces single-turn benchmarks
+\citep{catch}. Most such work evolves the \emph{agent-facing} harness and
+requires live model calls per candidate.
+
+We study the complementary, zero-call corner: the \emph{gate} that decides
+whether a new agent run may replace a baseline. Our production gate
+derives its threshold from historical runs,
+$\mathrm{threshold} = (\min\_passed - \mathrm{safety})/\mathrm{total}$,
+with $\mathrm{safety}=1$ chosen by hand. Question: can search over a small
+rule family find a better gate on held-out data---or does ``evolution''
+merely rediscover a one-step parameter shift on a handful of instances?
+
+\section{Related Work}
+\textbf{Harness evolution.} Recent preprints evolve the agent-facing
+scaffold directly: learnable hint generators that adapt prompts from
+trajectories \citep{evohint}, lookahead search over harness configurations
+for recursive self-improvement \citep{harnessworld}, and search agents
+improved by evolving the harness rather than the weights
+\citep{searchbeyond}. These systems pay live model calls per candidate
+and evaluate on the tasks being evolved for. Our setting is deliberately
+smaller: the evolved object is the \emph{evaluation gate}, fitness is
+computed offline on recorded runs, and the held-out split is sealed
+before search starts---the minimal configuration in which an
+evolution claim is falsifiable at zero inference cost.
+
+\textbf{Evaluation validity.} Work on long-horizon agent evaluation
+\citep{catch} and expert-verified frontier benchmarks argues that measured
+capability is entangled with scaffolding, tools, and harness choices.
+Threshold gates are the simplest such scaffold: a one-task threshold
+change flips which regressions are caught (\S3), invisible in headline
+pass rates. We treat the gate itself as the measurement instrument under
+test, with preregistered materiality labels and a dose--response curve,
+rather than as a fixed backdrop.
+
+\textbf{Gate-derived thresholds.} Deriving a regression threshold from
+historical baseline runs (minimum minus a safety margin) is a hand rule
+whose margin is rarely stress-tested; the dose--response analysis in
+\S3 is exactly that stress test, reporting detection as a function of
+degradation severity instead of a single before/after number.
+
+\section{Method}
+\textbf{Base runs.} 11 distinct recorded 36-task runs of a zero-dependency
+tool-calling agent (gateway and local backends, Nov 2026): per-run pass
+counts 34--36/36. Development base runs: gw1--3, local1--2 (passes
+35, 36, 34, 35, 35). Held-out base runs: gw4--6, local3--4, local6
+(36, 35, 34, 35, 35, 35). One additional file in the pool was a duplicate
+copy of a development run (identical run id) and was excluded after
+adversarial self-review found it; all numbers below are post-exclusion.
+
+\textbf{Synthetic degradation.} For each base run and each seed, flip
+$s \in \{1,2,3,4,6,8\}$ passed tasks to failed. Ground truth: $s \geq 3$ is
+\emph{material regression} (should block); undegraded runs should pass;
+$s \in \{1,2\}$ is a preregistered gray zone excluded from fitness and
+reported only as a detection (dose--response) curve. Degradation seeds
+are disjoint between development (100--102) and held-out (900--902) sets.
+
+\textbf{Gate genome.} Rule family: \texttt{min\_safety} (threshold from
+minimum baseline pass count minus $\mathrm{safety} \in \{0,1,2,3\}$),
+\texttt{mean\_kstd} (mean $- k\cdot$sd, $k \in \{1,1.5,2,2.5,3\}$), or
+\texttt{fixed} threshold $\in [0.75, 0.97]$. The production default is
+\texttt{min\_safety}, $\mathrm{safety}=1$. A run is blocked iff its pass
+rate falls below the threshold.
+
+\textbf{Evolution.} Population 8 (individual 0 = production default, so
+search cannot end below baseline on development fitness), 5 generations,
+elite-2 retention with single-parameter mutation, RNG seed 42. Fitness =
+balanced accuracy on labeled development instances.
+
+\textbf{Statistics.} Primary comparison: paired correctness of evolved vs
+default gate on labeled held-out instances---exact two-sided McNemar,
+plus a stratified bootstrap 95\% CI (2000 resamples, seed 7) for the
+balanced-accuracy difference. Mechanism rule (preregistered as H3): if the
+evolved genome differs from default in one parameter and the dose curve is
+a pure shift, downgrade the claim to parameter tuning.
+
+\section{Results}
+\textbf{Evolution outcome.} Best development fitness 1.0000, genome
+$\{\mathrm{rule{:}\ min\_safety},\ \mathrm{safety}{=}0\}$---threshold =
+historical minimum itself (34/36 = 0.944) instead of minimum-minus-one
+(33/36 = 0.917).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Set & Default (safety=1) & Evolved (safety=0) \\
+\midrule
+Development balanced acc. & 0.9750 & 1.0000 \\
+Held-out balanced acc. & 0.9792 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\caption{Gate performance before/after evolution. Held-out gates are
+derived from development baselines only.}
+\end{table}
+
+\textbf{Held-out paired test (H1).} $n=78$ labeled instances;
+evolved-only-correct $b=3$, default-only-correct $c=0$; McNemar exact
+$p=0.25$; balanced-acc.\ difference $+0.0208$, bootstrap 95\% CI
+$[0.000, 0.049]$. Direction is positive; evidence is insufficient. We
+therefore do \textbf{not} claim a significant improvement.
+
+\textbf{Dose--response (Phase B).} Block rate vs.\ flipped tasks $s$ on
+held-out instances (Table~\ref{tab:dose}, Figure~\ref{fig:dose}): the
+evolved curve is the default curve shifted left by exactly one task---the
+arithmetic fingerprint of safety $1\to0$ (H3 mechanism confirmed: single
+parameter). All three discordant held-out instances are $s=3$
+degradations of 36/36 base runs landing exactly on the old threshold
+(33/36, not $< 33/36$).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccccccc}
+\toprule
+Gate & $s{=}0$ & $s{=}1$ & $s{=}2$ & $s{=}3$ & $s{=}4$ & $s{=}6$ & $s{=}8$ \\
+\midrule
+Default & 0.000 & 0.000 & 0.167 & 0.833 & 1.000 & 1.000 & 1.000 \\
+Evolved & 0.000 & 0.167 & 0.833 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}
+\caption{Dose--response block rates on held-out instances.}
+\label{tab:dose}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\linewidth]{fig_dose.png}
+\caption{Block rate vs.\ number of flipped tasks (held-out). Dashed line:
+preregistered material-regression threshold $s\geq3$. The evolved curve
+is the default shifted left by one task.}
+\label{fig:dose}
+\end{figure}
+
+\textbf{Label sensitivity.} If material regression is defined as $s\geq4$,
+both gates are perfect (balanced acc.\ 1.0000) and the advantage vanishes;
+if $s\geq2$ (including the gray zone), balanced acc.\ is 0.9833 vs.\
+0.9000. The reported effect therefore lives entirely in the boundary band
+$s=3$---precisely where the two thresholds differ.
+
+\section{Discussion}
+Three lessons, in decreasing order of comfort:
+\begin{enumerate}
+\item \textbf{The hand-derived gate was already near the identifiable
+optimum.} With base runs spanning only 34--36 passes, any threshold in
+$(33/36, 34/36]$ separates the development data perfectly; evolution had
+at most one task of headroom, and found it.
+\item \textbf{``Evolution'' here is a search narrative around a 1-D
+boundary.} The genome space contains the answer as a neighbor of the
+default; a one-dimensional safety sweep would reach it without five
+generations. Harness-evolution claims should be required to show the
+dose--response shift and a mechanism check (our H3), not only a
+before/after score.
+\item \textbf{Boundary-band effects are statistically fragile.} The entire
+held-out advantage is 3 instances at exactly the old threshold. McNemar
+$p=0.25$ and a CI including 0 are the correct summaries; a larger
+base-run pool with wider pass-count spread is required before any
+evolution-vs-default claim can be powered.
+\end{enumerate}
+
+\section{Limitations}
+Degradation is synthetic (independent task flips); real regressions are
+correlated and tool-specific. Flip-based ground truth measures gate
+sensitivity to \emph{count} drops, not failure-mode changes. Base runs
+come from one agent family and one 36-task set. The materiality cutoff
+($s\geq3$) is preregistered but still a judgment; \S3 reports sensitivity
+to $s\geq2$ and $s\geq4$. We evolve only the gate, not agent-facing
+hints/prompts (that requires live model calls); nothing here speaks to
+agent-harness evolution proper. Replay-based counterfactuals were
+considered and rejected for the agent loop: replayed responses are
+conditioned on unperturbed tool results, so flip measurements would
+conflate model and harness sensitivity; our perturbation is therefore
+applied at the outcome level, where the gate is the only mechanism under
+test.
+
+\section*{Reproducibility}
+All numbers are recomputed from recorded run files by three stdlib-only
+scripts (experiment, statistics, plot), with fixed seeds (42/7);
+genomes, splits, seeds, and evolution history are in the supplementary
+results files. The full test suite (85 tests, including 7 for this
+experiment) passes offline with no API calls.
+
+\appendix
+\section{LLM Usage}
+LLM-based coding assistants were used as general-purpose assistance for
+implementation scaffolding, experiment-code drafting, and language
+editing during this project. All experimental outcomes were produced by
+executing the submitted code on recorded data; every reported number was
+recomputed from the released result files, and the authors verified the
+analysis, statistics, and claims. The preregistered hypotheses, splits,
+and downgrade rule (H3) were fixed before execution. No LLM is an author.
+
+\bibliographystyle{iclr2027_conference}
+\begin{thebibliography}{9}
+\bibitem[Chen et~al.(2026)]{catch}
+J.~Chen et~al.
+\newblock CATCH: Counterfactual Assessment of Trajectory Context Handling for Long-Horizon Agents.
+\newblock arXiv:2612.15367, 2026.
+\bibitem[Jiang et~al.(2026)]{evohint}
+Z.~Jiang et~al.
+\newblock EvoHint: Evolving Agent Harnesses through a Learnable Hint Generator.
+\newblock arXiv:2612.15347, 2026.
+\bibitem[Yu et~al.(2026)]{harnessworld}
+J.~Yu et~al.
+\newblock HarnessWorld: Learning to Look Ahead for Efficient Recursive Self-Improvement of Agent Harnesses.
+\newblock arXiv:2612.15249, 2026.
+\bibitem[Liu et~al.(2026)]{searchbeyond}
+X.~Liu et~al.
+\newblock Rethinking Search Agents Beyond Weights: Harness Evolution via Recursive Self-Improvement.
+\newblock arXiv:2612.15230, 2026.
+\end{thebibliography}
+
+\end{document}
