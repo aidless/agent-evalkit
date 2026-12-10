@@ -51,6 +51,20 @@ python3 run_eval.py --replay results/latest.json
 python3 trace_summary.py "$TRACE_FILE"   # 或指定某一 run 的 trace 文件
 ```
 
+## 服务模式（可选薄封装，核心仍零依赖）
+
+```bash
+pip install -r service/requirements.txt
+OPENAI_BASE_URL=http://你的端点/v1 AGENT_MODEL=你的模型 python3 -m uvicorn service.app:app --port 8000
+curl localhost:8000/health                       # {"status":"ok","tasks_total":36}
+curl -X POST localhost:8000/run -H 'content-type: application/json' \
+     -d '{"task_id":"calc-01"}'                 # 跑指定任务，返回答案+run_id
+curl localhost:8000/traces/<run_id>              # 回读该次运行的全部 trace 事件
+```
+
+或用 Docker：`docker build -t agent-evalkit . && docker run -p 8000:8000 agent-evalkit`
+（Dockerfile 在仓根；服务层只加 FastAPI 一层，评测核心 `evalkit/` 不变）。
+
 ## 门禁自检（RED→GREEN）
 
 门禁必须能失败，才算门禁（自检里固定用 0.80 做夹具；生产阈值由 `derive_gate.py` 推导，见下节）：
