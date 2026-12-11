@@ -38,6 +38,33 @@ long-horizon trajectory evaluation increasingly replaces single-turn
 benchmarks (arXiv:2612.15367). Most such work evolves the *agent-facing*
 harness and requires live model calls per candidate.
 
+### 1.1 Task-family boundary: AppWorld-level gains are not training-stack RSI
+
+Harness-evolution results are often read as evidence for recursive
+self-improvement. They are not, unless the task family matches. Two 2026
+results make the gap concrete:
+
+| dimension | AppWorld-level harness evolution (HarnessWorld, arXiv:2612.15249) | 8-GPU training-stack RSI (Mini-Frontier-Lab, arXiv:2612.17333) |
+|---|---|---|
+| tasks | short tool-use episodes in a simulated app environment | 29 long-horizon, open-ended research tasks on real LLM training stacks (pre-training, mid-training, SFT, RL, RLHF) |
+| compute | model-call budget on AppWorld/ScienceWorld | an 8-GPU node per task; chain-of-environments carries a deliverable across tasks |
+| evaluation unit | Task Goal Completion / Mean Final Score | human-expert frontier bar per task; pass@1 at the bar |
+| strongest reported result | AppWorld overall TGC 33.0% -> **63.6%** (full evaluation 61.9%) | best of 8 frontier models: **3.4% pass@1** |
+| what it supports | a search/world-model method can reduce scored executions and improve short-task completion | current frontier models are far from automating a real training-stack R&D loop |
+| what it does **not** support | any claim about training-stack RSI, long-horizon research, or 8-GPU workflows | any claim that harness evolution is useless on short tool tasks |
+
+The two numbers come from different instruments. HarnessWorld's 63.6% is an
+AppWorld Task Goal Completion under its own protocol; MFL's 3.4% is pass@1 at a
+human expert bar on 29 training-stack tasks. Neither substitutes for the other,
+and a gain in one task family is not evidence of a gain in the other. The claims
+in this paper are therefore bounded to the task family we actually evaluate; when
+we report harness-evolution gains, they are AppWorld-level claims, not RSI claims.
+
+Sources (both abs pages checked 2026-12-11): HarnessWorld arXiv:2612.15249
+(submitted 2026-12-09; TGC table quoted from
+`notes/2026-12-11-精读-HarnessWorld-harness自进化世界模型.md:38`); MFL
+arXiv:2612.17333 (submitted 2026-12-10; abstract).
+
 We study the complementary, zero-call corner: the *gate* that decides
 whether a new agent run may replace a baseline. Our production gate
 (`derive_gate.py`) derives its threshold from historical runs,
