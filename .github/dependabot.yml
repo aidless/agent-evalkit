@@ -1,5 +1,5 @@
+# Stagger monthly version checks in UTC. Security updates keep their separate queue.
 # 依赖与 CI action 的自动更新（2026-11-14 补；此前只有 Renovate/无更新通道）
-# 只开 direct 依赖、每周一次、同时最多 3 个 PR，避免把仓库刷成噪音。
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -11,10 +11,20 @@ updates:
         applies-to: version-updates
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      github-actions-major:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["major"]
+      github-actions-remaining:
+        applies-to: version-updates
+        patterns: ["*"]
     directory: "/"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 3
+      interval: "cron"
+      cronjob: "0 2 27 * *"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci"
   - package-ecosystem: "pip"
@@ -23,10 +33,20 @@ updates:
         applies-to: version-updates
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      pip-major:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["major"]
+      pip-remaining:
+        applies-to: version-updates
+        patterns: ["*"]
     directory: "/"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 3
+      interval: "cron"
+      cronjob: "0 3 10 * *"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     allow:
       - dependency-type: "direct"
     commit-message:
